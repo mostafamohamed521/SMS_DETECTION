@@ -10,8 +10,6 @@ from nltk.stem import PorterStemmer
 nltk.download("punkt_tab", quiet=True)
 nltk.download("stopwords", quiet=True)
 
-sms_data = sms_data.copy()
-
 sms_data["sentences"] = sms_data["message"].apply(sent_tokenize)
 
 tokens = []
@@ -42,7 +40,7 @@ sms_data["clean_tokens"] = cleaned_tokens
 
 stemmer = PorterStemmer()
 sms_data["stemmed_tokens"] = sms_data["clean_tokens"].apply(
-    lambda words: [stemmer.stem(word.lower()) for word in words]
+    lambda words: [stemmer.stem(word) for word in words]
 )
 
 print("\n TEXT PREPROCESSING ")

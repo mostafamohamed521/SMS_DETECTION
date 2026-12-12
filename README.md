@@ -1,40 +1,417 @@
-# SMS Spam Detection (NLP Project)
+<div align="center">
+  <img src="web/assets/hero-logo.png" width="112" alt="SpamGuard logo" />
 
-Classifies SMS messages as **spam** or **ham** (normal) using bigram language models.
+  <h1>SpamGuard</h1>
+  <p><strong>Intelligent SMS Spam Detection</strong></p>
+  <p>Think before you trust.</p>
+  <p>A local-first NLP application that transforms an SMS message into a clear, model-driven spam classification.</p>
 
-## Dataset
-`dataset/spam.csv` — SMS Spam Collection (5572 messages: 4825 ham, 747 spam).
+  <img src="https://img.shields.io/badge/Python-3.12%20%7C%203.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12 or 3.14 target" />
+  <img src="https://img.shields.io/badge/scikit--learn-1.8.0-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn 1.8.0" />
+  <img src="https://img.shields.io/badge/V2%20binary%20accuracy-98.94%25-22C55E?style=flat-square" alt="98.94% v2 binary accuracy on historical test split" />
+  <img src="https://img.shields.io/badge/Tests-11%2F11%20passed-22C55E?style=flat-square" alt="11 tests passed in v2 run" />
+  <img src="https://img.shields.io/badge/Interface-Vanilla%20JS-8B5CF6?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
 
-## Files
-| File | What it does |
-|---|---|
-| `data.py` | Loads the dataset (label + message). |
-| `preprocessing.py` | Shows the text preprocessing steps: sentence segmentation, word tokenization, stop-word removal, punctuation/number removal, stemming. |
-| `ngram.py` | Builds a bigram language model with Laplace (+1) smoothing and computes the probability of 3 sentences step by step (Markov assumption). |
-| `classifier.py` | The spam detector: cleans the data, splits train/validation/test, trains one model per class (ham / spam), tunes settings on the validation set, and compares 3 models on the test set. |
+  <p><a href="#quick-start">Quick Start</a> · <a href="#interface">Interface</a> · <a href="#model-performance">Performance</a> · <a href="#system-architecture">Architecture</a> · <a href="#api-reference">API</a></p>
 
-## How it classifies
-For each message: `score(class) = log P(class) + log P(message | class)`. The class with the higher score wins.
+  <img src="docs/images/spamguard-ready.png" width="100%" alt="SpamGuard desktop interface, ready to analyze an SMS" />
+</div>
 
-Three ways to compute `P(message | class)`:
-1. **Word bigram, Laplace:** `P(w_i | w_(i-1)) = (C(w_(i-1), w_i) + 1) / (C(w_(i-1)) + V)`
-2. **Word bigram, add-k + interpolation:** `P = λ·(C(w_(i-1), w_i) + k) / (C(w_(i-1)) + k·V) + (1-λ)·P_unigram(w_i)`; k and λ chosen on validation.
-3. **Character n-gram, Witten-Bell:** reads the message letter by letter.
-   `P(c | h) = (C(h, c) + T(h)·P(c | shorter h)) / (C(h) + T(h))`, where T(h) = number of different characters seen after h. n chosen on validation.
-4. **TF-IDF (word + character n-grams) + Logistic Regression (final model):** a discriminative model that learns a weight for every word / character piece. Settings (C=30, balanced class weights, word 1–2-grams, char 1–5-grams) chosen with 5-fold cross-validation on the training data.
+---
 
-## Results (test set, 1034 messages)
-| Model | Accuracy | Precision | Recall | F1 |
-|---|---|---|---|---|
-| Word bigram, Laplace | 0.964 | 1.000 | 0.718 | 0.836 |
-| Word bigram, add-k (k=0.01) + interpolation (λ=0.7) | 0.983 | 0.959 | 0.901 | 0.929 |
-| Character 3-gram, Witten-Bell | 0.991 | 0.969 | 0.962 | 0.966 |
-| **TF-IDF (word + char) + Logistic Regression** | **0.992** | **0.992** | 0.947 | **0.969** |
+## Overview
 
-## Run
+SpamGuard is an end-to-end English SMS classification project that combines statistical Natural Language Processing (NLP), supervised machine learning, and a responsive web interface. It addresses a simple question: **is this message likely to be spam?**
+
+Rather than relying on fixed keyword rules, SpamGuard learns patterns from labeled SMS examples. The project explores four classification approaches, evaluates their performance on a held-out dataset, and serves the selected trained model through a lightweight local Python API.
+
+The user experience is intentionally simple: paste a message, select **Analyze Message**, and receive a **Spam**, **Suspicious**, or **Not Spam (Ham)** decision with an estimated spam score.
+
+> **v2: 98.94% binary accuracy · 95.75% F1 · 1,034 historical test messages.** With the three-state policy, 2 spam messages were labeled ham versus 7 in v1; 21 messages were deferred for review. The historical split has been used before and is not independent external validation.
+
+## Version 2 — uncertainty-aware decisions
+
+The augmented model uses 32 hand-authored synthetic training examples; thresholds were selected on the original validation split, before evaluating the historical test and 14 separate synthetic challenge examples. Scores at or below 15% yield ham; scores at or above 65% yield spam; everything between is suspicious. These are policy cutoffs, not calibrated probabilities. See [v2 evaluation](V2_REPORT.md) and [machine-readable metrics](nlp/artifacts/v2_metrics.json). No ensemble, external benchmark or calibration has been implemented.
+
+## Key features
+
+| Feature | Description |
+| --- | --- |
+| Real model inference | Uses a saved scikit-learn pipeline rather than simulated or hard-coded predictions. |
+| Binary SMS classification | Predicts `spam` or `ham` for English messages. |
+| Spam score | Displays the estimated spam probability; amber means review. |
+| Hybrid text features | Combines word-level and character-level TF-IDF to capture complementary patterns. |
+| Four-model research pipeline | Compares word bigrams, interpolated bigrams, character n-grams and logistic regression. |
+| Responsive interface | Dark neon-glass styling, distinct result states, message counter and informational dialogs. |
+| Local-first execution | The packaged application performs inference locally; no external AI API, API key or Node.js runtime is required. |
+| Reproducible evaluation | Deterministic split, explicit metrics, saved model and automated tests. |
+
+## Interface
+
+The interface is implemented in HTML, CSS and vanilla JavaScript. Its phone and logo graphics are derived from the approved visual reference; the form, navigation and result states are functional UI elements.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><strong>Not Spam (Ham)</strong><br/><img src="docs/images/spamguard-ham.png" alt="Green ham prediction interface" width="100%" /></td>
+    <td width="50%" align="center"><strong>Spam</strong><br/><img src="docs/images/spamguard-spam.png" alt="Red spam prediction interface" width="100%" /></td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>Mobile preview</strong></summary>
+<br/>
+<img src="docs/images/spamguard-mobile.png" alt="Responsive mobile interface" width="320" />
+</details>
+
+Historical v1 screenshots (v2 adds amber and changes the score label). Screenshots demonstrate the implemented UI states using responses obtained from the real model. During the recorded browser test, those responses were injected into the test harness because direct localhost navigation was blocked. The distributed application calls the real API and does not contain mocked predictions.
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.14 is the Windows target; v2 was verified on Python 3.13.5 here. Python 3.14 execution of this update must still be verified locally.
+- A modern web browser and a terminal.
+- The complete project folder, including `nlp/artifacts/spam_model_v2.joblib`.
+
+Open a terminal in the extracted `SpamGuard` directory — the folder containing `server.py`.
+
+**Windows (PowerShell)**
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe server.py
 ```
-pip install -r requirements.txt
-python preprocessing.py
-python ngram.py
-python classifier.py
+
+**macOS / Linux** (with Python 3.12 installed)
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python server.py
 ```
+
+Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser.
+
+The trained model is loaded once at server startup. **No retraining is required.** The first installation requires access to the Python packages; subsequent inference is local.
+
+If port 8000 is in use, run `python server.py --port 8001` using the virtual environment's Python interpreter and open `http://127.0.0.1:8001`. Stop the server with `Ctrl+C`.
+
+### Try a message
+
+| Example SMS | Expected category |
+| --- | --- |
+| `Hey, are we still meeting for lunch tomorrow?` | Not Spam (Ham) |
+| `Congratulations! You have won a free cash prize. Claim now!` | Spam |
+
+The examples are illustrative inputs, not a substitute for model evaluation. Predictions and probabilities depend on the trained artifact.
+
+## System architecture
+
+The original architecture below is retained; v2 adds a three-state decision policy after the classifier.
+
+```mermaid
+flowchart LR
+    subgraph Offline[Offline training and evaluation]
+        A[SMS dataset] --> B[Cleaning and deduplication]
+        B --> C[Deterministic class-wise split]
+        C --> D[Model training and validation]
+        D --> E[Held-out evaluation]
+        D --> F[Saved logistic regression pipeline]
+        E --> G[Metrics JSON]
+    end
+    subgraph Online[Local inference]
+        H[Browser / SMS input] -->|POST /api/predict| I[Python HTTP server]
+        I --> J[SpamPredictor]
+        F --> J
+        J --> K[Label and spam probability]
+        K --> L[Spam or Not Spam result]
+    end
+```
+
+The application separates the offline training workflow from the online inference path. The web server does not train models on incoming messages; it loads the bundled artifact and performs prediction using the existing vectorizers and classifier.
+
+### Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | HTML5, CSS3, SVG, vanilla JavaScript, Fetch API |
+| Backend | Python standard library, `ThreadingHTTPServer`, JSON |
+| NLP research | NLTK, Python counters, word and character n-grams |
+| Machine learning | scikit-learn, TF-IDF, Logistic Regression |
+| Data handling | pandas |
+| Model persistence | joblib |
+| Testing | Python unittest, HTTP and browser verification |
+
+## Dataset and experimental design
+
+The project uses the bundled **SMS Spam Collection** dataset at `nlp/dataset/spam.csv`. Labels are `ham` (normal SMS) and `spam` (unsolicited SMS). The source dataset contains 5,572 rows.
+
+| Dataset statistic | Count |
+| --- | ---: |
+| Original messages | 5,572 |
+| Original ham / spam | 4,825 / 747 |
+| Duplicate rows removed after cleaning | 403 |
+| Unique cleaned rows | 5,169 |
+| Cleaned ham messages | 4,516 (87.37%) |
+| Cleaned spam messages | 653 (12.63%) |
+
+Cleaning reads the original Latin-1 CSV, reconstructs message text from message columns, decodes HTML entities and removes duplicate label/message pairs. The reconstruction follows the original classifier and may remove genuine trailing commas.
+
+### Train / validation / test split
+
+The project uses class-wise sampling with random seed `42` to preserve approximately the same class proportions across sets.
+
+| Partition | Rows | Role |
+| --- | ---: | --- |
+| Initial training | 3,308 | Fit candidate language models |
+| Validation | 827 | Select n-gram smoothing and order |
+| Held-out test | 1,034 | Evaluate final models |
+| Combined train + validation | 4,135 | Refit final models before testing |
+
+The test set is excluded from the implemented n-gram tuning procedure. The original documentation reports five-fold cross-validation for the logistic settings, but no supporting cross-validation script is supplied; that tuning claim has not been independently verified. The organized implementation preserves the specified settings.
+
+### Educational preprocessing vs. actual inference
+
+`preprocessing.py` demonstrates sentence segmentation, tokenization, stop-word removal, punctuation and digit removal, and Porter stemming. These steps are provided for learning and are **not** the preprocessing pipeline of the deployed classifier. The deployed model retains numeric and symbol patterns that can be useful for distinguishing spam messages; it decodes HTML entities before vectorization.
+
+## Classification approaches
+
+| Model | Core method | Role |
+| --- | --- | --- |
+| 01 | Word Bigram + Laplace Smoothing | Statistical baseline |
+| 02 | Word Bigram + Add-k + Unigram Interpolation | Tunable statistical model |
+| 03 | Character N-gram + Witten-Bell Smoothing | Character-level language model |
+| 04 | Word + Character TF-IDF + Logistic Regression | Selected web inference model |
+
+### Statistical language models
+
+The generative approaches learn class-specific text distributions. They compare the log prior and log likelihood for each class:
+
+```math
+\operatorname{score}(y) = \log P(y) + \log P(x\mid y)
+```
+
+Laplace smoothing adds one to word bigram counts to prevent zero probability. The interpolated model tunes `k` and `lambda` on validation data, while the Witten-Bell character model recursively combines shorter histories and selects an n-gram order from 3 through 6. The recorded best character order is **3**.
+
+### Selected model: TF-IDF + Logistic Regression
+
+```mermaid
+flowchart LR
+    A[Input SMS] --> B[Word TF-IDF: 1-2 grams]
+    A --> C[Character TF-IDF: 1-5 grams]
+    B --> D[Feature union]
+    C --> D
+    D --> E[Logistic Regression]
+    E --> F[HAM / SPAM + probability]
+```
+
+| Parameter | Implemented value |
+| --- | --- |
+| Word n-gram range | `(1, 2)` |
+| Character n-gram range | `(1, 5)` |
+| Character analyzer | `char_wb` |
+| Sublinear term frequency | `True` |
+| Logistic regularization parameter | `C=30` |
+| Class weights | `balanced` |
+| Maximum iterations | `3000` |
+
+Word features represent lexical patterns, while character features help capture spelling variants, abbreviations and patterns within words. Balanced class weights address the unequal class frequencies during fitting. The two sparse feature sets are joined in a scikit-learn pipeline before classification.
+
+## Model performance
+
+The four-model comparison below is the historical v1 benchmark. See the v2 report above for current results.
+
+Results are for the original held-out test split of 1,034 SMS messages. Spam is the positive class. The first two rows are values reported in the original project README; the latter two were reproduced in the organized implementation.
+
+| Model | Accuracy | Precision | Recall | F1-score | Evidence |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Word Bigram + Laplace | 96.40% | 100.00% | 71.80% | 83.60% | Originally reported |
+| Word Bigram + Add-k / Interpolation | 98.30% | 95.90% | 90.10% | 92.90% | Originally reported |
+| Character 3-gram + Witten-Bell | 99.13% | 96.92% | **96.18%** | 96.55% | Reproduced |
+| **TF-IDF + Logistic Regression** | **99.23%** | 99.20% | 94.66% | **96.88%** | Reproduced · v1 baseline |
+
+The selected logistic model has the highest recorded accuracy and F1-score, with only one false positive. The character model has higher spam recall, detecting 126 of 131 spam messages rather than 124, illustrating the precision–recall trade-off.
+
+### Confusion matrix — selected model
+
+| Actual / Predicted | Ham | Spam | Total |
+| --- | ---: | ---: | ---: |
+| Ham | **902 TN** | 1 FP | 903 |
+| Spam | 7 FN | **124 TP** | 131 |
+| Total | 909 | 125 | 1,034 |
+
+**1,026 correct predictions out of 1,034.** The eight errors consist of one legitimate message classified as spam and seven spam messages classified as ham.
+
+| Metric | Calculation | Result |
+| --- | --- | ---: |
+| Accuracy | `(TP + TN) / N` | 99.23% |
+| Precision | `TP / (TP + FP)` | 99.20% |
+| Recall | `TP / (TP + FN)` | 94.66% |
+| F1-score | `2 * precision * recall / (precision + recall)` | 96.88% |
+
+A majority-class prediction would already achieve 87.33% accuracy on this test set (903/1,034), so precision, recall and F1 are important alongside accuracy. Full recorded metrics: [`nlp/artifacts/metrics.json`](nlp/artifacts/metrics.json).
+
+## API reference
+
+The frontend and backend share a local origin. The server serves the static website and accepts JSON predictions at one endpoint.
+
+### `POST /api/predict`
+
+**Content-Type:** `application/json`
+
+**Request**
+
+```json
+{
+  "message": "Hey, are we still meeting for lunch tomorrow?"
+}
+```
+
+**Response structure** (illustrative probability, not a recorded result for the exact input above)
+
+```json
+{
+  "label": "ham",
+  "spam_probability": 0.02,
+  "decision": "ham"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `label` | string | `ham` or `spam` |
+| `spam_probability` | number | Model-estimated probability of the spam class, from 0 to 1 |
+
+The UI displays `spam_probability × 100` in every state. The `decision` field is `ham`, `spam`, or `suspicious`; `label` retains the binary model output for compatibility. The score is not a calibrated safety guarantee.
+
+**PowerShell example** (server running):
+
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri 'http://127.0.0.1:8000/api/predict' `
+  -ContentType 'application/json' `
+  -Body (@{ message = 'Hey, are we meeting tomorrow?' } | ConvertTo-Json)
+```
+
+| HTTP status | Meaning |
+| --- | --- |
+| `200` | Prediction completed |
+| `400` | Empty, malformed, oversized or otherwise invalid request |
+| `404` | Unknown POST endpoint |
+| `415` | Unsupported content type |
+| `500` | Model inference failed |
+
+Messages must be non-empty and no longer than 500 UTF-16 code units (matching the web input limit). Request bodies are limited to 8,192 bytes. The server binds to `127.0.0.1` for local development.
+
+## Project structure
+
+```text
+SpamGuard/
+├── README.md                      # Project documentation
+├── WEB_TEST_REPORT.md              # Recorded web verification
+├── requirements.txt                # Runtime dependencies
+├── server.py                       # Static web server + prediction API
+├── docs/
+│   └── images/                     # README screenshots
+├── web/
+│   ├── index.html                  # Page layout and accessible controls
+│   ├── styles.css                  # Responsive neon-glass design
+│   ├── app.js                      # API calls and result states
+│   └── assets/                     # Brand and hero graphics
+└── nlp/
+    ├── README.md                   # Detailed NLP documentation
+    ├── requirements.txt            # Training dependencies
+    ├── data.py                     # Dataset loading and split
+    ├── preprocessing.py            # Educational preprocessing demo
+    ├── ngram.py                    # Educational bigram demo
+    ├── classifier.py               # Training and evaluation orchestration
+    ├── evaluation.py               # Metrics and confusion matrix
+    ├── predict.py                  # Reusable prediction interface and CLI
+    ├── dataset/
+    │   └── spam.csv
+    ├── models/
+    │   ├── word_bigram.py
+    │   ├── character_ngram.py
+    │   └── logistic.py
+    ├── artifacts/
+    │   ├── spam_model.joblib        # Bundled trained pipeline
+    │   ├── metrics.json            # Recorded evaluation
+    │   └── test_report.txt         # Recorded unit test results
+    └── tests/
+        └── test_project.py
+```
+
+## Training and testing
+
+The runtime installation is sufficient to use the website. To reproduce the NLP experiments, install the additional training dependencies into the same virtual environment.
+
+From the project root in PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r nlp\requirements.txt
+.\.venv\Scripts\python.exe -m nltk.downloader punkt_tab stopwords
+Set-Location nlp
+..\.venv\Scripts\python.exe preprocessing.py
+..\.venv\Scripts\python.exe ngram.py
+..\.venv\Scripts\python.exe classifier.py --output artifacts_retrained
+..\.venv\Scripts\python.exe -m unittest discover -s tests -v
+..\.venv\Scripts\python.exe predict.py 'Hey, are we meeting tomorrow?'
+```
+
+The alternative output directory keeps the bundled model and metrics intact. The CLI and website use `artifacts/spam_model_v2.joblib` unless the artifact is intentionally replaced or a different path is passed to `SpamPredictor`. Stop the web server before replacing its model, and restart it afterward.
+
+If NLTK data cannot be downloaded, use `classifier.py --skip-word --output artifacts_retrained` to explicitly skip the word language models. The recorded reproduced metrics were generated using this mode because the tokenizer resources were unavailable in the verification environment.
+
+### Recorded quality checks
+
+| Check | Recorded status |
+| --- | --- |
+| Dataset and deterministic split | Passed |
+| Word smoothing formula unit test | Passed (injected tokens) |
+| Character model, logistic model and metrics | Passed |
+| Saved model prediction | Passed |
+| Python unit test suite | 7 / 7 passed |
+| Local HTTP API: ham, spam and empty input | Passed |
+| Browser: both result states, dialogs, whitespace and mobile layout | Passed in separate test harness |
+| Direct browser-to-local-API end-to-end run | Not verified due to environment navigation restrictions |
+
+See [`WEB_TEST_REPORT.md`](WEB_TEST_REPORT.md) and [`nlp/artifacts/test_report.txt`](nlp/artifacts/test_report.txt) for the recorded evidence. These statuses refer to the supplied project's previous verification; they are not fresh CI results.
+
+## Limitations and responsible use
+
+- Only English SMS messages were validated; Arabic, other languages, email and new messaging domains require separate evaluation.
+- A ham prediction does not prove a message is safe, and spam does not necessarily mean fraud. The system is a classifier, not a URL scanner or a comprehensive phishing detector.
+- Reported performance is tied to the supplied dataset and split, not an external production benchmark. New data and distribution shifts can reduce accuracy.
+- Model scores are estimated probabilities, not calibrated guarantees. Avoid using the classifier as the sole basis for high-stakes decisions.
+- The bundled server is intended for local development. Public deployment would require appropriate production serving, request controls, HTTPS and privacy review.
+- The implementation does not intentionally persist submitted SMS content. Avoid entering private or sensitive messages into shared or public deployments.
+- Only load trusted joblib artifacts; loading untrusted serialized models can execute arbitrary code.
+
+## Roadmap
+
+Potential future extensions, **not included in the current implementation** (v2 already includes validation-based threshold selection):
+
+- External test datasets and robustness evaluation for changing spam patterns.
+- Probability calibration and threshold analysis.
+- Multilingual support, including Arabic SMS.
+- Interpretable feature contributions and optional batch analysis.
+- Production-ready API hosting and automated end-to-end CI checks.
+
+## Attribution and licensing
+
+- Dataset: SMS Spam Collection, as supplied in `nlp/dataset/spam.csv`.
+- NLP and ML libraries: NLTK, pandas, scikit-learn and joblib.
+- UI: reference-derived SpamGuard brand graphics and implemented web layout.
+
+No project `LICENSE` file was included in the supplied release. Confirm project ownership, dataset redistribution terms and graphic usage rights before publishing or distributing the repository publicly. No open-source license is asserted here.
+
+---
+
+<div align="center">
+  <img src="web/assets/brand-mark.png" width="40" alt="SpamGuard mark" />
+  <br/>
+  <strong>SpamGuard — Think before you trust.</strong>
+  <br/>
+  <sub>Natural Language Processing · Machine Learning · Web Engineering</sub>
+</div>

@@ -1,0 +1,142 @@
+{
+  "synthetic_training_rows": 32,
+  "synthetic_challenge_rows": 14,
+  "selected_augmented": true,
+  "validation_baseline": {
+    "TN": 721,
+    "FP": 2,
+    "FN": 5,
+    "TP": 99,
+    "accuracy": 0.9915356711003628,
+    "precision": 0.9801980198019802,
+    "recall": 0.9519230769230769,
+    "f1": 0.9658536585365853
+  },
+  "validation_candidate": {
+    "TN": 721,
+    "FP": 2,
+    "FN": 5,
+    "TP": 99,
+    "accuracy": 0.9915356711003628,
+    "precision": 0.9801980198019802,
+    "recall": 0.9519230769230769,
+    "f1": 0.9658536585365853
+  },
+  "thresholds": {
+    "ham_max": 0.15,
+    "spam_min": 0.65
+  },
+  "validation_policy": {
+    "rows": 827,
+    "ham_as_spam": 0,
+    "spam_as_ham": 2,
+    "ham_review": 7,
+    "spam_review": 4,
+    "coverage": 0.9866989117291415,
+    "decided_accuracy": 0.9975490196078431
+  },
+  "results": {
+    "historical_test": {
+      "baseline_policy": {
+        "rows": 1034,
+        "ham_as_spam": 1,
+        "spam_as_ham": 7,
+        "ham_review": 0,
+        "spam_review": 0,
+        "coverage": 1.0,
+        "decided_accuracy": 0.9922630560928434
+      },
+      "v2_policy": {
+        "rows": 1034,
+        "ham_as_spam": 0,
+        "spam_as_ham": 2,
+        "ham_review": 15,
+        "spam_review": 6,
+        "coverage": 0.9796905222437138,
+        "decided_accuracy": 0.998025666337611
+      },
+      "baseline_binary": {
+        "TN": 902,
+        "FP": 1,
+        "FN": 7,
+        "TP": 124,
+        "accuracy": 0.9922630560928434,
+        "precision": 0.992,
+        "recall": 0.9465648854961832,
+        "f1": 0.96875
+      },
+      "v2_binary": {
+        "TN": 899,
+        "FP": 4,
+        "FN": 7,
+        "TP": 124,
+        "accuracy": 0.9893617021276596,
+        "precision": 0.96875,
+        "recall": 0.9465648854961832,
+        "f1": 0.9575289575289575
+      }
+    },
+    "synthetic_challenge": {
+      "baseline_policy": {
+        "rows": 14,
+        "ham_as_spam": 0,
+        "spam_as_ham": 5,
+        "ham_review": 0,
+        "spam_review": 0,
+        "coverage": 1.0,
+        "decided_accuracy": 0.6428571428571429
+      },
+      "v2_policy": {
+        "rows": 14,
+        "ham_as_spam": 0,
+        "spam_as_ham": 0,
+        "ham_review": 1,
+        "spam_review": 1,
+        "coverage": 0.8571428571428571,
+        "decided_accuracy": 1.0
+      },
+      "baseline_binary": {
+        "TN": 8,
+        "FP": 0,
+        "FN": 5,
+        "TP": 1,
+        "accuracy": 0.6428571428571429,
+        "precision": 1.0,
+        "recall": 0.16666666666666666,
+        "f1": 0.2857142857142857
+      },
+      "v2_binary": {
+        "TN": 7,
+        "FP": 1,
+        "FN": 0,
+        "TP": 6,
+        "accuracy": 0.9285714285714286,
+        "precision": 0.8571428571428571,
+        "recall": 1.0,
+        "f1": 0.9230769230769231
+      }
+    },
+    "known_regression": {
+      "baseline_policy": {
+        "rows": 1,
+        "ham_as_spam": 0,
+        "spam_as_ham": 1,
+        "ham_review": 0,
+        "spam_review": 0,
+        "coverage": 1.0,
+        "decided_accuracy": 0.0
+      },
+      "v2_policy": {
+        "rows": 1,
+        "ham_as_spam": 0,
+        "spam_as_ham": 0,
+        "ham_review": 0,
+        "spam_review": 0,
+        "coverage": 1.0,
+        "decided_accuracy": 1.0
+      },
+      "baseline_spam_score": 0.43558224621059155,
+      "v2_spam_score": 0.8249157337563345
+    }
+  }
+}

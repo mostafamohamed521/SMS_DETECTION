@@ -1,0 +1,18 @@
+{
+  "http_cases": [
+    {
+      "decision": "ham",
+      "score": 0.0015941963643932174
+    },
+    {
+      "decision": "spam",
+      "score": 0.8249157337563345
+    },
+    {
+      "decision": "suspicious",
+      "score": 0.5409637142012401
+    }
+  ],
+  "empty_input_status": 400,
+  "index_served": true
+}

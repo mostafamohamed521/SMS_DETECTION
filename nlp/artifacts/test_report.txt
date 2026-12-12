@@ -1,0 +1,12 @@
+test_character (test_project.ProjectTests.test_character) ... ok
+test_dataset (test_project.ProjectTests.test_dataset) ... ok
+test_logistic (test_project.ProjectTests.test_logistic) ... ok
+test_metrics (test_project.ProjectTests.test_metrics) ... ok
+test_saved_model (test_project.ProjectTests.test_saved_model) ... ok
+test_split (test_project.ProjectTests.test_split) ... ok
+test_word_formula (test_project.ProjectTests.test_word_formula) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.468s
+
+OK

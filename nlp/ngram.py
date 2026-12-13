@@ -2,7 +2,10 @@ import nltk
 from collections import Counter
 from nltk.util import bigrams
 from nltk.tokenize import sent_tokenize, word_tokenize
-from data import load_data
+if __package__:
+    from .data import load_data
+else:
+    from data import load_data
 
 def main():
     sms_data = load_data()

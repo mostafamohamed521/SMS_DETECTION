@@ -63,7 +63,10 @@ def main():
 
 def normalize_text(message):
     """Section 8: lowercase, remove punctuation, tokenize, Porter stemming."""
-    message = re.sub(r'[^\w\s]', '', message.lower())
+    # Apostrophes are dropped so "don't" stays one word ("dont"); every other
+    # punctuation mark becomes a space so "details,So" does not become "detailsso".
+    message = re.sub(r"['\u2019]", '', message.lower())
+    message = re.sub(r'[^\w\s]', ' ', message)
     words = word_tokenize(message, preserve_line=True)
     stemmer = PorterStemmer()
     return ' '.join(stemmer.stem(word) for word in words)

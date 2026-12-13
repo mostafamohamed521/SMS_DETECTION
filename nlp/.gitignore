@@ -4,4 +4,3 @@ __pycache__/
 .pytest_cache/
 artifacts/*.joblib
 !artifacts/spam_model.joblib
-!artifacts/spam_model_v2.joblib

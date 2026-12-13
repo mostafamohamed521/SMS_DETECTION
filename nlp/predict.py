@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 import joblib
 
-MODEL = Path(__file__).resolve().parent / 'artifacts' / 'spam_model_v2.joblib'
+MODEL = Path(__file__).resolve().parent / 'artifacts' / 'spam_model.joblib'
 
 
 def decision_for(score, ham_max=.15, spam_min=.65):
+    """Three-state policy; cut-offs chosen on the validation set (see policy.py)."""
     if score >= spam_min:
         return 'spam'
     if score <= ham_max:

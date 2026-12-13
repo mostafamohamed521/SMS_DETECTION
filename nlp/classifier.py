@@ -6,11 +6,18 @@ import joblib
 import nltk
 import pandas as pd
 import sklearn
-from data import DATASET, load_data, split_data
-from evaluation import evaluate_with, show
-from models.word_bigram import train_models, classify
-from models.character_ngram import train_char_models, classify_char
-from models.logistic import build_logistic_regression
+if __package__:
+    from .data import DATASET, load_data, split_data
+    from .evaluation import evaluate_with, show
+    from .models.word_bigram import train_models, classify
+    from .models.character_ngram import train_char_models, classify_char
+    from .models.logistic import build_logistic_regression
+else:
+    from data import DATASET, load_data, split_data
+    from evaluation import evaluate_with, show
+    from models.word_bigram import train_models, classify
+    from models.character_ngram import train_char_models, classify_char
+    from models.logistic import build_logistic_regression
 
 ARTIFACTS = Path(__file__).resolve().parent / 'artifacts'
 

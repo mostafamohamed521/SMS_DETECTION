@@ -1,0 +1,22 @@
+{
+  "ham_max": 0.15,
+  "spam_min": 0.65,
+  "validation": {
+    "rows": 827,
+    "ham_as_spam": 0,
+    "spam_as_ham": 2,
+    "ham_to_review": 8,
+    "spam_to_review": 6,
+    "coverage": 0.9830713422007256,
+    "accuracy_on_decided": 0.997539975399754
+  },
+  "test": {
+    "rows": 1034,
+    "ham_as_spam": 0,
+    "spam_as_ham": 3,
+    "ham_to_review": 10,
+    "spam_to_review": 6,
+    "coverage": 0.9845261121856866,
+    "accuracy_on_decided": 0.9970530451866405
+  }
+}

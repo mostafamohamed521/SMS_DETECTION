@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 if __package__:
@@ -12,6 +14,21 @@ if __package__:
 else:
     from preprocessing import prepare_data, normalize_text
     from feature_extraction import bag_of_words, tf_idf
+
+
+ALPHAS = [1.0, 0.5, 0.3, 0.1, 0.05, 0.03, 0.01]
+
+
+def tune_alpha(vectorizer, X_train, y_train):
+    """Choose the Naive Bayes smoothing value (alpha) with 5-fold cross-validation
+    on the TRAINING data only. The vectorizer is inside the pipeline, so every fold
+    learns its vocabulary from its own training part (no leakage)."""
+    search = GridSearchCV(make_pipeline(vectorizer, MultinomialNB()),
+                          {'multinomialnb__alpha': ALPHAS}, scoring='f1',
+                          cv=StratifiedKFold(5, shuffle=True, random_state=42))
+    search.fit(X_train, y_train)
+    scores = {str(a): float(s) for a, s in zip(ALPHAS, search.cv_results_['mean_test_score'])}
+    return float(search.best_params_['multinomialnb__alpha']), scores
 
 
 def main():
@@ -51,10 +68,27 @@ def main():
     tfidf_model.fit(X_train_tfidf, y_train)
     predicted_tfidf = tfidf_model.predict(X_test_tfidf)
 
-    # 7. Accuracy and Confusion Matrix (0 = Ham, 1 = Spam)
+    # 7. Tune alpha (Laplace smoothing of Naive Bayes) on the training data only.
+    # Default alpha=1 is strong for TF-IDF: its values are small (< 1), so adding 1
+    # to every word drowns the real evidence and the model rarely predicts spam.
+    tuning = {}
+    for name, vectorizer in [('BOW', CountVectorizer(binary=False)), ('TF-IDF', TfidfVectorizer())]:
+        alpha, cv_scores = tune_alpha(vectorizer, X_train, y_train)
+        tuning[name] = {'best_alpha': alpha, 'cv_f1_by_alpha': cv_scores}
+        print(f'\n{name}: 5-fold CV F1 on training data by alpha')
+        for a, s in cv_scores.items():
+            print(f'  alpha={a:<5} F1={s:.4f}' + ('   <- best' if float(a) == alpha else ''))
+    tuned_bow = MultinomialNB(alpha=tuning['BOW']['best_alpha']).fit(X_train_bow, y_train)
+    tuned_tfidf = MultinomialNB(alpha=tuning['TF-IDF']['best_alpha']).fit(X_train_tfidf, y_train)
+    predicted_tuned_bow = tuned_bow.predict(X_test_bow)
+    predicted_tuned_tfidf = tuned_tfidf.predict(X_test_tfidf)
+
+    # 8. Accuracy and Confusion Matrix (0 = Ham, 1 = Spam)
     results = {}
     for name, predicted in [('BOW + Naive Bayes', predicted_bow),
-                            ('TF-IDF + Naive Bayes', predicted_tfidf)]:
+                            ('TF-IDF + Naive Bayes', predicted_tfidf),
+                            (f"BOW + Naive Bayes (tuned alpha={tuning['BOW']['best_alpha']})", predicted_tuned_bow),
+                            (f"TF-IDF + Naive Bayes (tuned alpha={tuning['TF-IDF']['best_alpha']})", predicted_tuned_tfidf)]:
         accuracy = accuracy_score(y_test, predicted)
         matrix = confusion_matrix(y_test, predicted, labels=[0, 1])
         print('\n' + name)
@@ -66,16 +100,18 @@ def main():
         results[name] = {'accuracy': float(accuracy), 'confusion_matrix': matrix.tolist(),
                          'classification_report': classification_report(y_test, predicted, labels=[0, 1], target_names=['Ham', 'Spam'], zero_division=0, output_dict=True)}
 
-    # 8. Classify new messages using the same preprocessing and vectorizer.
+    # 9. Classify new messages using the same preprocessing and vectorizer.
     for message in ['Congratulations! You won a free prize.', 'Are we meeting tomorrow after class?']:
         clean = normalize_text(message)
         print('\nMessage:', message)
         print('BOW:', 'spam' if bow_model.predict(bow_vect.transform([clean]))[0] == 1 else 'not spam')
         print('TF-IDF:', 'spam' if tfidf_model.predict(tfidf_vect.transform([clean]))[0] == 1 else 'not spam')
+        print('TF-IDF (tuned):', 'spam' if tuned_tfidf.predict(tfidf_vect.transform([clean]))[0] == 1 else 'not spam')
 
     # Save evaluation results without overwriting the website model.
     report = {'cleaned_rows': len(df), 'train_rows': len(X_train), 'test_rows': len(X_test),
-              'label_order': ['ham', 'spam'], 'random_state': 42, 'models': results}
+              'label_order': ['ham', 'spam'], 'random_state': 42,
+              'alpha_tuning': tuning, 'models': results}
     output = Path(__file__).resolve().parent / 'artifacts' / 'classification_metrics.json'
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(report, indent=2), encoding='utf-8')

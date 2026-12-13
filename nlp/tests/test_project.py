@@ -3,12 +3,15 @@ import unittest
 from collections import Counter
 from unittest.mock import patch
 import pandas as pd
-from data import load_data, split_data
-from evaluation import evaluate_with
-from models.character_ngram import train_char_models, classify_char
-from models.logistic import build_logistic_regression
-from models.word_bigram import log_probability
-from predict import SpamPredictor, MODEL
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, so tests run from anywhere
+from nlp.data import load_data, split_data
+from nlp.evaluation import evaluate_with
+from nlp.models.character_ngram import train_char_models, classify_char
+from nlp.models.logistic import build_logistic_regression
+from nlp.models.word_bigram import log_probability
+from nlp.predict import SpamPredictor, MODEL
 
 
 class ProjectTests(unittest.TestCase):
@@ -44,7 +47,7 @@ class ProjectTests(unittest.TestCase):
     def test_word_formula(self):
         model = (Counter({'<s>': 1, 'hi': 1}), Counter({('<s>','hi'): 1, ('hi','</s>'): 1}), Counter({'hi':1,'</s>':1}), 2)
         # Check the formula separately from the unavailable NLTK tokenizer data.
-        with patch('models.word_bigram.tokenize', return_value=[['<s>','hi','</s>']]):
+        with patch('nlp.models.word_bigram.tokenize', return_value=[['<s>','hi','</s>']]):
             self.assertAlmostEqual(log_probability('hi', model, 3, 1, 1), 2 * math.log(.5))
 
     def test_logistic(self):

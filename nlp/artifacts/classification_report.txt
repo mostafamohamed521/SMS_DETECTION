@@ -1,0 +1,60 @@
+Cleaned messages: 5130
+   label                                            message
+0      0  go until jurong point crazi avail onli in bugi...
+1      0                              ok lar joke wif u oni
+2      1  free entri in 2 a wkli comp to win fa cup fina...
+3      0        u dun say so earli hor u c alreadi then say
+4      0  nah i dont think he goe to usf he live around ...
+Training: 4104 | Testing: 1026
+
+BOW feature shape: (4104, 7109)
+   appreci  at  be  call  car  co  do  earlier  esplanad  give
+0        1   0   0     1    0   0   1        1         0     0
+1        0   1   0     0    1   1   1        0         1     1
+2        0   0   1     0    0   0   0        0         0     0
+
+TF-IDF feature shape: (4104, 7109)
+   appreci      at      be   call  ...      do  earlier  esplanad    give
+0    0.454  0.0000  0.0000  0.211  ...  0.2237   0.4236    0.0000  0.0000
+1    0.000  0.1956  0.0000  0.000  ...  0.1910   0.0000    0.4248  0.2612
+2    0.000  0.0000  0.2263  0.000  ...  0.0000   0.0000    0.0000  0.0000
+
+[3 rows x 10 columns]
+
+BOW + Naive Bayes
+Accuracy: 98.05 %
+Confusion Matrix (actual rows, predicted columns):
+[[894   6]
+ [ 14 112]]
+              precision    recall  f1-score   support
+
+         Ham       0.98      0.99      0.99       900
+        Spam       0.95      0.89      0.92       126
+
+    accuracy                           0.98      1026
+   macro avg       0.97      0.94      0.95      1026
+weighted avg       0.98      0.98      0.98      1026
+
+
+TF-IDF + Naive Bayes
+Accuracy: 94.15 %
+Confusion Matrix (actual rows, predicted columns):
+[[900   0]
+ [ 60  66]]
+              precision    recall  f1-score   support
+
+         Ham       0.94      1.00      0.97       900
+        Spam       1.00      0.52      0.69       126
+
+    accuracy                           0.94      1026
+   macro avg       0.97      0.76      0.83      1026
+weighted avg       0.95      0.94      0.93      1026
+
+
+Message: Congratulations! You won a free prize.
+BOW: spam
+TF-IDF: spam
+
+Message: Are we meeting tomorrow after class?
+BOW: not spam
+TF-IDF: not spam

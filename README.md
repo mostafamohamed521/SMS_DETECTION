@@ -415,3 +415,28 @@ No project `LICENSE` file was included in the supplied release. Confirm project 
   <br/>
   <sub>Natural Language Processing · Machine Learning · Web Engineering</sub>
 </div>
+
+
+## Course-aligned BOW and TF-IDF classification
+
+The core NLP source now includes `nlp/feature_extraction.py` (Section 6) and `nlp/classification.py` (Section 8). The original web service continues to use the existing v2 model unchanged.
+
+- Lowercase, punctuation removal, NLTK word tokenization and Porter stemming follow the classification lab. Digits are retained in this classification workflow.
+- Normalized duplicates and conflicting labels are removed before an 80/20 stratified split (seed 42). Vectorizers are fitted on training messages only to avoid leakage.
+- `CountVectorizer(binary=False)` and `TfidfVectorizer()` are compared using the same `MultinomialNB()` settings.
+
+From the repository root (using the existing NLP environment):
+
+```powershell
+.\nlp\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r nlp/requirements.txt
+.\nlp\.venv\Scripts\python.exe -m nlp.classification
+```
+
+Executed on Python 3.13.5, with 5130 normalized unique messages, 4104 train and 1026 test.
+
+| Model | Accuracy | TN | FP | FN | TP |
+|---|---:|---:|---:|---:|---:|
+| BOW + Naive Bayes | 98.05% | 894 | 6 | 14 | 112 |
+| TF-IDF + Naive Bayes | 94.15% | 900 | 0 | 60 | 66 |
+
+Rows are actual labels and columns are predicted labels, ordered Ham (0), Spam (1). The full metrics and console output are in `nlp/artifacts/classification_metrics.json` and `nlp/artifacts/classification_report.txt`. These are course-aligned historical test results, not an independent benchmark or a direct comparison to v2 (different preprocessing and split). Python 3.14 remains to be verified locally.

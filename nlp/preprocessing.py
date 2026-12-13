@@ -2,7 +2,10 @@ import re
 import string
 import nltk
 
-from data import load_data
+if __package__:
+    from .data import load_data
+else:
+    from data import load_data
 from nltk.tokenize import sent_tokenize, word_tokenize
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
@@ -55,6 +58,26 @@ def main():
     print(sms_data["clean_tokens"].iloc[0])
     print("\nStemming:")
     print(sms_data["stemmed_tokens"].iloc[0])
+
+
+
+def normalize_text(message):
+    """Section 8: lowercase, remove punctuation, tokenize, Porter stemming."""
+    message = re.sub(r'[^\w\s]', '', message.lower())
+    words = word_tokenize(message, preserve_line=True)
+    stemmer = PorterStemmer()
+    return ' '.join(stemmer.stem(word) for word in words)
+
+
+def prepare_data():
+    df = load_data()
+    df['label'] = df.label.map({'ham': 0, 'spam': 1})
+    df['message'] = df['message'].apply(normalize_text)
+    df = df[df['message'].str.strip().ne('')].copy()
+    # Remove collisions after normalization before splitting the dataset.
+    conflicts = df.groupby('message')['label'].transform('nunique') > 1
+    return df[~conflicts].drop_duplicates(subset='message').reset_index(drop=True)
+
 
 if __name__ == "__main__":
     main()

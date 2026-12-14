@@ -1,8 +1,7 @@
-"""Train and evaluate the four original classification approaches."""
+"""Research comparison: three language-model classifiers and TF-IDF + Logistic Regression (no model is exported)."""
 import argparse
 import json
 from pathlib import Path
-import joblib
 import nltk
 import pandas as pd
 import sklearn
@@ -61,7 +60,6 @@ def train_and_evaluate(dataset=DATASET, output=ARTIFACTS, skip_word=False):
         show(name, r)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    joblib.dump(logistic, output / 'spam_model.joblib', compress=3)
     report = {'seed': 42, 'cleaned_rows': len(data), 'label_counts': data.label.value_counts().to_dict(), 'split': {'train': len(sub), 'validation': len(val), 'test': len(test)}, 'versions': {'pandas': pd.__version__, 'nltk': nltk.__version__, 'scikit-learn': sklearn.__version__}, 'word_models_skipped': skip_word, 'best_word': best_word, 'best_character_n': best_n, 'validation': tuning, 'test_results': results}
     (output / 'metrics.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     return report

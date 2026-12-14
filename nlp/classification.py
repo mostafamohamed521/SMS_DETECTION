@@ -1,6 +1,7 @@
 """Train and compare BOW and TF-IDF on SpamGuard SMS data (Sections 6 and 8)."""
 import json
 from pathlib import Path
+import joblib
 import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold
@@ -108,7 +109,14 @@ def main():
         print('TF-IDF:', 'spam' if tfidf_model.predict(tfidf_vect.transform([clean]))[0] == 1 else 'not spam')
         print('TF-IDF (tuned):', 'spam' if tuned_tfidf.predict(tfidf_vect.transform([clean]))[0] == 1 else 'not spam')
 
-    # Save evaluation results without overwriting the website model.
+    # 10. Save the website model: the tuned BOW + Naive Bayes evaluated above
+    # (same vectorizer and classifier, trained on the training split only).
+    artifacts = Path(__file__).resolve().parent / 'artifacts'
+    artifacts.mkdir(exist_ok=True)
+    joblib.dump(make_pipeline(bow_vect, tuned_bow), artifacts / 'spam_model.joblib', compress=3)
+    print(f"\nWebsite model saved: BOW + Naive Bayes (alpha={tuning['BOW']['best_alpha']}) -> artifacts/spam_model.joblib")
+
+    # Save evaluation results.
     report = {'cleaned_rows': len(df), 'train_rows': len(X_train), 'test_rows': len(X_test),
               'label_order': ['ham', 'spam'], 'random_state': 42,
               'alpha_tuning': tuning, 'models': results}

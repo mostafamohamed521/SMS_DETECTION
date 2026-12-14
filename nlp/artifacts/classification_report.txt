@@ -106,3 +106,5 @@ Message: Are we meeting tomorrow after class?
 BOW: not spam
 TF-IDF: not spam
 TF-IDF (tuned): not spam
+
+Website model saved: BOW + Naive Bayes (alpha=0.3) -> artifacts/spam_model.joblib

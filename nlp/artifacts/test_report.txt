@@ -3,15 +3,6 @@ test_bow (nlp.tests.test_classification.SectionTests.test_bow) ... ok
 test_normalization (nlp.tests.test_classification.SectionTests.test_normalization) ... ok
 test_split (nlp.tests.test_classification.SectionTests.test_split) ... ok
 test_tfidf (nlp.tests.test_classification.SectionTests.test_tfidf) ... ok
-/sessions/rcw-01rcu32ptb2wb283s2m95yev/venv312/lib/python3.12/site-packages/joblib/numpy_pickle.py:207: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
-As an alternative, you can create a new view using np.reshape (with copy=False if needed).
-  array.shape = self.shape
-test_bank_scam_is_flagged (nlp.tests.test_policy.PolicyTests.test_bank_scam_is_flagged) ... ok
-test_boundaries (nlp.tests.test_policy.PolicyTests.test_boundaries) ... ok
-test_choose_thresholds (nlp.tests.test_policy.PolicyTests.test_choose_thresholds) ... ok
-test_normal (nlp.tests.test_policy.PolicyTests.test_normal) ... ok
-test_obvious_spam (nlp.tests.test_policy.PolicyTests.test_obvious_spam) ... ok
-test_policy_counts (nlp.tests.test_policy.PolicyTests.test_policy_counts) ... ok
 test_character (nlp.tests.test_project.ProjectTests.test_character) ... ok
 test_dataset (nlp.tests.test_project.ProjectTests.test_dataset) ... ok
 test_logistic (nlp.tests.test_project.ProjectTests.test_logistic) ... ok
@@ -24,6 +15,6 @@ test_split (nlp.tests.test_project.ProjectTests.test_split) ... ok
 test_word_formula (nlp.tests.test_project.ProjectTests.test_word_formula) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 1.357s
+Ran 12 tests in 1.176s
 
 OK

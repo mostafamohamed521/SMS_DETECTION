@@ -8,8 +8,8 @@
 
   <img src="https://img.shields.io/badge/Python-3.12%20%7C%203.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12 or 3.14 target" />
   <img src="https://img.shields.io/badge/scikit--learn-1.8.0-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn 1.8.0" />
-  <img src="https://img.shields.io/badge/Test%20accuracy-99.23%25-22C55E?style=flat-square" alt="99.23% accuracy on the held-out test split" />
-  <img src="https://img.shields.io/badge/Tests-18%2F18%20passed-22C55E?style=flat-square" alt="18 tests passed" />
+  <img src="https://img.shields.io/badge/Test%20accuracy-98.34%25-22C55E?style=flat-square" alt="98.34% accuracy on the held-out test split" />
+  <img src="https://img.shields.io/badge/Tests-12%2F12%20passed-22C55E?style=flat-square" alt="12 tests passed" />
   <img src="https://img.shields.io/badge/Interface-Vanilla%20JS-8B5CF6?style=flat-square&logo=javascript&logoColor=white" alt="Vanilla JavaScript" />
 
   <p><a href="#quick-start">Quick Start</a> · <a href="#interface">Interface</a> · <a href="#model-performance">Performance</a> · <a href="#system-architecture">Architecture</a> · <a href="#api-reference">API</a></p>
@@ -23,25 +23,21 @@
 
 SpamGuard is an end-to-end English SMS classification project that combines statistical Natural Language Processing (NLP), supervised machine learning, and a responsive web interface. It addresses a simple question: **is this message likely to be spam?**
 
-Rather than relying on fixed keyword rules, SpamGuard learns patterns from labeled SMS examples. The project explores four classification approaches, evaluates their performance on a held-out dataset, and serves the selected trained model through a lightweight local Python API.
+Rather than relying on fixed keyword rules, SpamGuard learns patterns from labeled SMS examples. The project compares Bag of Words and TF-IDF features with Naive Bayes, evaluates three research language-model classifiers and a TF-IDF + Logistic Regression baseline for comparison, and serves the best Naive Bayes model through a lightweight local Python API.
 
-The user experience is intentionally simple: paste a message, select **Analyze Message**, and receive a **Spam**, **Suspicious**, or **Not Spam (Ham)** decision with an estimated spam score.
+The user experience is intentionally simple: paste a message, select **Analyze Message**, and receive a **Spam** or **Not Spam (Ham)** result with an estimated spam score.
 
-> **99.23% accuracy · 96.88% F1 · 1,034 held-out test messages.** With the three-state policy, no legitimate test message is labelled spam, 3 spam messages pass as ham, and 16 uncertain messages (1.5%) are marked suspicious for the user to check.
-
-## Three-state decisions
-
-Instead of a single 50% cut-off, the website uses three states: a spam score at or below 15% is ham, at or above 65% is spam, and anything in between is suspicious, so the user is warned when the model is unsure. The cut-offs were chosen on the validation split only: the lower one lets at most 2 validation spam messages through as ham, the upper one labels at most 1% of validation ham as spam. `python -m nlp.policy` repeats this choice and reports the result (`nlp/artifacts/policy_metrics.json`). These are policy cut-offs, not calibrated probabilities.
+> **Website model: Bag of Words + Naive Bayes · 98.34% accuracy · 93.2% spam F1 · 1,026 held-out test messages.**
 
 ## Key features
 
 | Feature | Description |
 | --- | --- |
 | Real model inference | Uses a saved scikit-learn pipeline rather than simulated or hard-coded predictions. |
-| Three-state SMS classification | Labels English messages as ham, suspicious or spam. |
-| Spam score | Displays the estimated spam probability; amber means review. |
-| Hybrid text features | Combines word-level and character-level TF-IDF to capture complementary patterns. |
-| Four-model research pipeline | Compares word bigrams, interpolated bigrams, character n-grams and logistic regression. |
+| Binary SMS classification | Labels English messages as ham or spam. |
+| Spam score | Displays the model's estimated spam probability. |
+| Feature extraction | Compares Bag of Words and TF-IDF with Naive Bayes; the website uses Bag of Words. |
+| Research comparison | Compares word bigrams, interpolated bigrams, character n-grams and TF-IDF + Logistic Regression. |
 | Responsive interface | Dark neon-glass styling, distinct result states, message counter and informational dialogs. |
 | Local-first execution | The packaged application performs inference locally; no external AI API, API key or Node.js runtime is required. |
 | Reproducible evaluation | Deterministic split, explicit metrics, saved model and automated tests. |
@@ -63,7 +59,7 @@ The interface is implemented in HTML, CSS and vanilla JavaScript. Its phone and 
 <img src="docs/images/spamguard-mobile.png" alt="Responsive mobile interface" width="320" />
 </details>
 
-The screenshots show the ham and spam states; the suspicious state uses an amber colour. Screenshots demonstrate the implemented UI states using responses obtained from the real model. During the recorded browser test, those responses were injected into the test harness because direct localhost navigation was blocked. The distributed application calls the real API and does not contain mocked predictions.
+The screenshots show the ham and spam states. Screenshots demonstrate the implemented UI states using responses obtained from the real model. During the recorded browser test, those responses were injected into the test harness because direct localhost navigation was blocked. The distributed application calls the real API and does not contain mocked predictions.
 
 ## Quick Start
 
@@ -108,8 +104,6 @@ The examples are illustrative inputs, not a substitute for model evaluation. Pre
 
 ## System architecture
 
-A three-state decision policy runs after the classifier.
-
 ```mermaid
 flowchart LR
     subgraph Offline[Offline training and evaluation]
@@ -117,7 +111,7 @@ flowchart LR
         B --> C[Deterministic class-wise split]
         C --> D[Model training and validation]
         D --> E[Held-out evaluation]
-        D --> F[Saved logistic regression pipeline]
+        D --> F[Saved Bag of Words + Naive Bayes pipeline]
         E --> G[Metrics JSON]
     end
     subgraph Online[Local inference]
@@ -125,7 +119,7 @@ flowchart LR
         I --> J[SpamPredictor]
         F --> J
         J --> K[Label and spam probability]
-        K --> L[Ham / Suspicious / Spam]
+        K --> L[Spam or Not Spam]
     end
 ```
 
@@ -138,7 +132,7 @@ The application separates the offline training workflow from the online inferenc
 | Frontend | HTML5, CSS3, SVG, vanilla JavaScript, Fetch API |
 | Backend | Python standard library, `ThreadingHTTPServer`, JSON |
 | NLP research | NLTK, Python counters, word and character n-grams |
-| Machine learning | scikit-learn, TF-IDF, Logistic Regression |
+| Machine learning | scikit-learn, Bag of Words, TF-IDF, Multinomial Naive Bayes |
 | Data handling | pandas |
 | Model persistence | joblib |
 | Testing | Python unittest, HTTP and browser verification |
@@ -169,7 +163,7 @@ The project uses class-wise sampling with random seed `42` to preserve approxima
 | Held-out test | 1,034 | Evaluate final models |
 | Combined train + validation | 4,135 | Refit final models before testing |
 
-The test set is excluded from the implemented n-gram tuning procedure. The logistic settings are checked by `python -m nlp.cv_logistic`: 5-fold cross-validation on the 4,135 training messages only (test set unused) over C ∈ {1, 10, 30, 100} and class weights {none, balanced}. The used setting (C=30, balanced) ranks first with CV F1 0.967 ± 0.010; see `nlp/artifacts/logistic_cv.json`.
+The test set is excluded from the implemented n-gram tuning procedure.
 
 ### Educational preprocessing vs. actual inference
 
@@ -182,7 +176,8 @@ The test set is excluded from the implemented n-gram tuning procedure. The logis
 | 01 | Word Bigram + Laplace Smoothing | Statistical baseline |
 | 02 | Word Bigram + Add-k + Unigram Interpolation | Tunable statistical model |
 | 03 | Character N-gram + Witten-Bell Smoothing | Character-level language model |
-| 04 | Word + Character TF-IDF + Logistic Regression | Selected web inference model |
+| 04 | Word + Character TF-IDF + Logistic Regression | Comparison baseline |
+| Website | Bag of Words + Multinomial Naive Bayes | Model served by the website |
 
 ### Statistical language models
 
@@ -194,31 +189,44 @@ The generative approaches learn class-specific text distributions. They compare 
 
 Laplace smoothing adds one to word bigram counts to prevent zero probability. The interpolated model tunes `k` and `lambda` on validation data, while the Witten-Bell character model recursively combines shorter histories and selects an n-gram order from 3 through 6. The recorded best character order is **3**.
 
-### Selected model: TF-IDF + Logistic Regression
+## Website model: Bag of Words + Naive Bayes
+
+The website uses the best model from the course-aligned feature-extraction workflow (`python -m nlp.classification`, also shown step by step in `nlp/SMS_Spam_Evaluation.ipynb`). That script trains it and saves it as `nlp/artifacts/spam_model.joblib`.
 
 ```mermaid
 flowchart LR
-    A[Input SMS] --> B[Word TF-IDF: 1-2 grams]
-    A --> C[Character TF-IDF: 1-5 grams]
-    B --> D[Feature union]
-    C --> D
-    D --> E[Logistic Regression]
-    E --> F[HAM / SPAM + probability]
+    A[Input SMS] --> B[normalize_text: lowercase, punctuation to space, tokens, Porter stems]
+    B --> C[Bag of Words: CountVectorizer]
+    C --> D[Multinomial Naive Bayes, alpha 0.3]
+    D --> E[HAM / SPAM + probability]
 ```
 
-| Parameter | Implemented value |
+| Step | Implemented value |
 | --- | --- |
-| Word n-gram range | `(1, 2)` |
-| Character n-gram range | `(1, 5)` |
-| Character analyzer | `char_wb` |
-| Sublinear term frequency | `True` |
-| Logistic regularization parameter | `C=30` |
-| Class weights | `balanced` |
-| Maximum iterations | `3000` |
+| Preprocessing | lowercase, apostrophes dropped, other punctuation replaced by a space, NLTK word tokenization, Porter stemming; digits kept |
+| Features | `CountVectorizer(binary=False)`, vocabulary learned from the training split only (6,524 words) |
+| Classifier | `MultinomialNB(alpha=0.3)`; alpha chosen by 5-fold cross-validation on the training split |
+| Data | 5,128 messages after cleaning and normalization; stratified 80/20 split, seed 42 (4,102 train / 1,026 test) |
 
-Word features represent lexical patterns, while character features help capture spelling variants, abbreviations and patterns within words. Balanced class weights address the unequal class frequencies during fitting. The two sparse feature sets are joined in a scikit-learn pipeline before classification.
+### Website model performance (1,026 held-out test messages)
 
-## Model performance
+| Model | Accuracy | Spam precision | Spam recall | Spam F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Bag of Words + Naive Bayes (alpha 1) | 98.15% | 95.7% | 88.9% | 92.2% |
+| TF-IDF + Naive Bayes (alpha 1) | 95.22% | 100.0% | 61.1% | 75.9% |
+| **Bag of Words + Naive Bayes (alpha 0.3) · website** | **98.34%** | 93.6% | **92.9%** | **93.2%** |
+| TF-IDF + Naive Bayes (alpha 0.05) | 98.15% | 97.3% | 87.3% | 92.1% |
+
+| Actual / Predicted | Ham | Spam | Total |
+| --- | ---: | ---: | ---: |
+| Ham | **892 TN** | 8 FP | 900 |
+| Spam | 9 FN | **117 TP** | 126 |
+
+**1,009 correct predictions out of 1,026.** A model that always answers "ham" would already reach 87.7% (900/1,026), so the confusion matrix and spam recall matter alongside accuracy.
+
+## Research model comparison
+
+These four models are a separate research comparison on a different split (1,034 test messages, no stemming); they are not used by the website.
 
 Results are for the original held-out test split of 1,034 SMS messages. Spam is the positive class. All four rows were reproduced exactly by `python -m nlp.classifier` (full run including the word models); see `nlp/artifacts/metrics.json`.
 
@@ -227,28 +235,9 @@ Results are for the original held-out test split of 1,034 SMS messages. Spam is 
 | Word Bigram + Laplace | 96.42% | 100.00% | 71.76% | 83.56% | Reproduced |
 | Word Bigram + Add-k / Interpolation | 98.26% | 95.93% | 90.08% | 92.91% | Reproduced |
 | Character 3-gram + Witten-Bell | 99.13% | 96.92% | **96.18%** | 96.55% | Reproduced |
-| **TF-IDF + Logistic Regression** | **99.23%** | 99.20% | 94.66% | **96.88%** | Reproduced · used by the website |
+| TF-IDF + Logistic Regression | **99.23%** | 99.20% | 94.66% | **96.88%** | Reproduced |
 
-The selected logistic model has the highest recorded accuracy and F1-score, with only one false positive. The character model has higher spam recall, detecting 126 of 131 spam messages rather than 124, illustrating the precision–recall trade-off.
-
-### Confusion matrix — selected model
-
-| Actual / Predicted | Ham | Spam | Total |
-| --- | ---: | ---: | ---: |
-| Ham | **902 TN** | 1 FP | 903 |
-| Spam | 7 FN | **124 TP** | 131 |
-| Total | 909 | 125 | 1,034 |
-
-**1,026 correct predictions out of 1,034.** The eight errors consist of one legitimate message classified as spam and seven spam messages classified as ham.
-
-| Metric | Calculation | Result |
-| --- | --- | ---: |
-| Accuracy | `(TP + TN) / N` | 99.23% |
-| Precision | `TP / (TP + FP)` | 99.20% |
-| Recall | `TP / (TP + FN)` | 94.66% |
-| F1-score | `2 * precision * recall / (precision + recall)` | 96.88% |
-
-A majority-class prediction would already achieve 87.33% accuracy on this test set (903/1,034), so precision, recall and F1 are important alongside accuracy. Full recorded metrics: [`nlp/artifacts/metrics.json`](nlp/artifacts/metrics.json).
+Logistic regression has the highest accuracy and F1-score on this split; the character 3-gram model catches the most spam (126 of 131). These results use a different split and preprocessing from the website model, so they are not directly comparable to it. Full recorded metrics: [`nlp/artifacts/metrics.json`](nlp/artifacts/metrics.json).
 
 ## API reference
 
@@ -271,8 +260,7 @@ The frontend and backend share a local origin. The server serves the static webs
 ```json
 {
   "label": "ham",
-  "spam_probability": 0.02,
-  "decision": "ham"
+  "spam_probability": 0.02
 }
 ```
 
@@ -281,7 +269,7 @@ The frontend and backend share a local origin. The server serves the static webs
 | `label` | string | `ham` or `spam` |
 | `spam_probability` | number | Model-estimated probability of the spam class, from 0 to 1 |
 
-The UI displays `spam_probability × 100` in every state. The `decision` field is `ham`, `spam`, or `suspicious`; `label` retains the binary model output for compatibility. The score is not a calibrated safety guarantee.
+The UI displays `spam_probability × 100`. The score is not a calibrated safety guarantee.
 
 **PowerShell example** (server running):
 
@@ -326,8 +314,7 @@ SpamGuard/
     ├── classifier.py               # Training and evaluation orchestration
     ├── classification.py           # Course BOW / TF-IDF + Naive Bayes (alpha tuned by CV)
     ├── feature_extraction.py       # Bag of Words and TF-IDF helpers
-    ├── cv_logistic.py              # Cross-validation check of the logistic settings
-    ├── policy.py                   # Three-state cut-offs chosen on validation
+    ├── SMS_Spam_Evaluation.ipynb   # Notebook: BOW / TF-IDF, Naive Bayes, accuracy, confusion matrix
     ├── evaluation.py               # Metrics and confusion matrix
     ├── predict.py                  # Reusable prediction interface and CLI
     ├── dataset/
@@ -335,14 +322,13 @@ SpamGuard/
     ├── models/
     │   ├── word_bigram.py
     │   ├── character_ngram.py
-    │   └── logistic.py
+    │   └── logistic.py                 # TF-IDF + Logistic Regression (comparison only)
     ├── artifacts/
-    │   ├── spam_model.joblib        # Bundled trained pipeline
+    │   ├── spam_model.joblib        # Website model (BOW + Naive Bayes)
     │   ├── metrics.json            # Recorded evaluation
     │   └── test_report.txt         # Recorded unit test results
     └── tests/
         ├── test_project.py
-        ├── test_policy.py
         └── test_classification.py
 ```
 
@@ -359,15 +345,13 @@ From the project root in PowerShell:
 .\.venv\Scripts\python.exe -m nlp.ngram
 .\.venv\Scripts\python.exe -m nlp.classifier --output nlp\artifacts_retrained
 .\.venv\Scripts\python.exe -m nlp.classification
-.\.venv\Scripts\python.exe -m nlp.cv_logistic
-.\.venv\Scripts\python.exe -m nlp.policy
 .\.venv\Scripts\python.exe -m unittest discover -s nlp/tests -t . -v
 .\.venv\Scripts\python.exe -m nlp.predict "Hey, are we meeting tomorrow?"
 ```
 
-The alternative output directory keeps the bundled model and metrics intact. The CLI and website use `nlp/artifacts/spam_model.joblib`; running the classifier without `--output` retrains and replaces it (the same settings give the same model). Stop the web server before replacing its model, and restart it afterward.
+The CLI and website use `nlp/artifacts/spam_model.joblib`, which `python -m nlp.classification` trains and saves. `python -m nlp.classifier` only evaluates the four research models and does not change the website model.
 
-Every command runs from the project root (running a script from inside `nlp/` also still works). If NLTK data cannot be downloaded, add `--skip-word` to the classifier command to skip the word language models. The recorded `nlp/artifacts/metrics.json` is a full run with all four models.
+Every command runs from the project root (running a script from inside `nlp/` also still works). If NLTK data cannot be downloaded, add `--skip-word` to the classifier command to skip the word language models. The recorded `nlp/artifacts/metrics.json` is a full run with all four research models.
 
 ### Recorded quality checks
 
@@ -377,7 +361,7 @@ Every command runs from the project root (running a script from inside `nlp/` al
 | Word smoothing formula unit test | Passed (injected tokens) |
 | Character model, logistic model and metrics | Passed |
 | Saved model prediction | Passed |
-| Python unit test suite | 18 / 18 passed |
+| Python unit test suite | 12 / 12 passed |
 | Local HTTP API: ham, spam and empty input | Passed |
 | Browser: both result states, dialogs, whitespace and mobile layout | Passed in separate test harness |
 | Direct browser-to-local-API end-to-end run | Not verified due to environment navigation restrictions |
@@ -425,7 +409,7 @@ No project `LICENSE` file was included in the supplied release. Confirm project 
 
 ## Course-aligned BOW and TF-IDF classification
 
-The core NLP source now includes `nlp/feature_extraction.py` (Section 6) and `nlp/classification.py` (Section 8). The web service is not affected by this workflow.
+`nlp/feature_extraction.py` and `nlp/classification.py` implement the feature extraction and classification workflow. `classification.py` also saves the website model.
 
 - Lowercase, punctuation removal, NLTK word tokenization and Porter stemming follow the classification lab. Digits are retained in this classification workflow. Punctuation is replaced by a space (apostrophes are dropped), so "details,So" becomes two words instead of "detailsso".
 - Normalized duplicates and conflicting labels are removed before an 80/20 stratified split (seed 42). Vectorizers are fitted on training messages only to avoid leakage.
@@ -450,4 +434,4 @@ Executed on Python 3.13.5, with 5128 normalized unique messages, 4102 train and 
 
 Tuning `alpha` raises TF-IDF spam recall from 61% to 87%, and BOW spam recall from 89% to 93%.
 
-Rows are actual labels and columns are predicted labels, ordered Ham (0), Spam (1). The full metrics and console output are in `nlp/artifacts/classification_metrics.json` and `nlp/artifacts/classification_report.txt`. These are course-aligned historical test results, not an independent benchmark or a direct comparison to the four-model results above (different preprocessing and split). Python 3.14 remains to be verified locally.
+Rows are actual labels and columns are predicted labels, ordered Ham (0), Spam (1). The full metrics and console output are in `nlp/artifacts/classification_metrics.json` and `nlp/artifacts/classification_report.txt`. These are course-aligned historical test results, not an independent benchmark or a direct comparison to the research-model results above (different preprocessing and split). Python 3.14 remains to be verified locally.

@@ -1,6 +1,6 @@
 # SMS Spam Detection — Organized NLP Project
 
-Classifies English SMS messages as ham or spam. The original four classification approaches are preserved, with separate training, evaluation and inference modules. The educational preprocessing and language-model demonstrations are not part of the production classifier.
+Classifies English SMS messages as ham or spam. The website model is Bag of Words + Naive Bayes, trained and saved by `classification.py`. The research comparison in `classifier.py` covers three language-model classifiers and TF-IDF + Logistic Regression. The educational preprocessing and language-model demonstrations are not part of the production classifier.
 
 ## Structure
 
@@ -10,14 +10,13 @@ Classifies English SMS messages as ham or spam. The original four classification
 - `ngram.py`: educational word bigram and Laplace probability calculation.
 - `models/word_bigram.py`: Laplace and interpolated add-k word models.
 - `models/character_ngram.py`: Witten-Bell character model.
-- `models/logistic.py`: word and character TF-IDF with logistic regression.
+- `models/logistic.py`: word and character TF-IDF with logistic regression (comparison only).
 - `evaluation.py`: shared confusion matrix and metrics.
-- `classifier.py`: tuning, training, test evaluation and model export.
+- `classifier.py`: tuning, training and test evaluation of the four research models.
 - `predict.py`: reusable inference interface and CLI.
 - `classification.py` / `feature_extraction.py`: course BOW and TF-IDF with Naive Bayes, alpha tuned by cross-validation.
-- `cv_logistic.py`: 5-fold cross-validation check of the logistic settings (training data only).
-- `policy.py`: three-state cut-offs (ham / suspicious / spam) chosen on the validation set.
-- `artifacts/`: trained logistic model, metrics and validation settings.
+- `SMS_Spam_Evaluation.ipynb`: step-by-step notebook for feature extraction, Naive Bayes, accuracy and confusion matrix.
+- `artifacts/`: website model (`spam_model.joblib`), metrics and reports.
 - `tests/`: automated checks.
 
 ## Setup (Windows PowerShell)
@@ -32,15 +31,13 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m nlp.ngram
 .\.venv\Scripts\python.exe -m nlp.classifier
 .\.venv\Scripts\python.exe -m nlp.classification
-.\.venv\Scripts\python.exe -m nlp.cv_logistic
-.\.venv\Scripts\python.exe -m nlp.policy
 .\.venv\Scripts\python.exe -m unittest discover -s nlp/tests -t . -v
 .\.venv\Scripts\python.exe -m nlp.predict "Congratulations! Claim your free cash prize now!"
 ```
 
 Running a script from inside `nlp/` (for example `python ngram.py`) still works.
 
-If NLTK data cannot be downloaded, `python classifier.py --skip-word` explicitly skips the two word models and still trains and evaluates both character and logistic models. `predict.py` needs no NLTK downloads and loads the bundled model without training. Only load trusted joblib files. Install the pinned versions for model compatibility.
+If NLTK data cannot be downloaded, `python classifier.py --skip-word` explicitly skips the two word models and still trains and evaluates the character and logistic models. `predict.py` needs no NLTK downloads and loads the bundled model without training. Only load trusted joblib files. Install the pinned versions for model compatibility.
 
 ## Evaluation
 
@@ -53,7 +50,7 @@ Original dataset: 5,572 rows; 5,169 unique cleaned messages (4,516 ham / 653 spa
 | Character 3-gram Witten-Bell | 99.13% | 96.92% | 96.18% | 96.55% | Reproduced |
 | Word + char TF-IDF logistic regression | 99.23% | 99.20% | 94.66% | 96.88% | Reproduced |
 
-`artifacts/metrics.json` records a full run with all four models (no `--skip-word`). The logistic settings are checked by `cv_logistic.py`: 5-fold cross-validation on the 4,135 training messages only, over C ∈ {1, 10, 30, 100} and class weights {none, balanced}; the used setting (C=30, balanced) ranks first with CV F1 0.967 ± 0.010 (`artifacts/logistic_cv.json`). Results are a reproduction on the original test split, not an independent external benchmark. Model probabilities are not calibrated risk guarantees.
+`artifacts/metrics.json` records a full run with all four models (no `--skip-word`). Results are a reproduction on the original test split, not an independent external benchmark. Model probabilities are not calibrated risk guarantees.
 
 ## Web integration
 
@@ -64,7 +61,7 @@ predictor = SpamPredictor()  # load once when the backend starts
 result = predictor.predict("Hey, are we meeting tomorrow?")
 ```
 
-Returns `label`, `spam_probability` (model score between 0 and 1), and `decision` (ham, suspicious or spam). The parent project includes the web API and UI. Do not train a model on each request. Avoid storing private submitted messages by default.
+Returns `label` (ham or spam) and `spam_probability` (model score between 0 and 1). The parent project includes the web API and UI. Do not train a model on each request. Avoid storing private submitted messages by default.
 
 ## Review notes
 
@@ -74,14 +71,14 @@ Returns `label`, `spam_probability` (model score between 0 and 1), and `decision
 - Original console error analysis and example loops are replaced by metrics and the standalone prediction CLI; individual errors can be inspected using the deterministic split. No raw messages are included in metrics.
 - Current results are limited to this English SMS dataset; new domains/languages need external validation.
 
-## Three-state decision policy
+## Website model
 
-`predict.py` turns the logistic spam score into ham (score <= 0.15), spam (score >= 0.65) or suspicious (in between). `python -m nlp.policy` chooses these cut-offs on the validation set only (at most 2 validation spam passed as ham; at most 1% of validation ham labelled spam) and reports the result on the test set: 0 ham labelled spam, 3 spam passed as ham, 16 messages (1.5%) marked suspicious. Running `python -m nlp.classifier` without `--output` retrains and replaces `artifacts/spam_model.joblib`, the model used by the website (the same settings give the same model).
+`classification.py` trains Bag of Words + Multinomial Naive Bayes with alpha chosen by 5-fold cross-validation on the training split (alpha = 0.3) and saves it as `artifacts/spam_model.joblib`. `predict.py` applies the same `normalize_text` preprocessing before predicting. Test set (1,026 messages): 98.34% accuracy, confusion matrix TN 892, FP 8, FN 9, TP 117. `classifier.py` only evaluates the four research models and does not change this file.
 
 
 ## Course-aligned BOW and TF-IDF classification
 
-The core NLP source now includes `feature_extraction.py` (Section 6) and `classification.py` (Section 8). The web service is not affected by this workflow.
+`feature_extraction.py` and `classification.py` implement the feature extraction and classification workflow. This workflow also saves the website model.
 
 - Lowercase, punctuation removal, NLTK word tokenization and Porter stemming follow the classification lab. Digits are retained in this classification workflow. Punctuation is replaced by a space (apostrophes are dropped), so "details,So" becomes two words instead of "detailsso".
 - Normalized duplicates and conflicting labels are removed before an 80/20 stratified split (seed 42). Vectorizers are fitted on training messages only to avoid leakage.
@@ -105,4 +102,4 @@ Executed on Python 3.13.5, with 5128 normalized unique messages, 4102 train and 
 
 Tuning `alpha` raises TF-IDF spam recall from 61% to 87%, and BOW spam recall from 89% to 93%.
 
-Rows are actual labels and columns are predicted labels, ordered Ham (0), Spam (1). The full metrics and console output are in `artifacts/classification_metrics.json` and `artifacts/classification_report.txt`. These are course-aligned historical test results, not an independent benchmark or a direct comparison to the four-model results (different preprocessing and split). Python 3.14 remains to be verified locally.
+Rows are actual labels and columns are predicted labels, ordered Ham (0), Spam (1). The full metrics and console output are in `artifacts/classification_metrics.json` and `artifacts/classification_report.txt`. These are course-aligned historical test results, not an independent benchmark or a direct comparison to the research-model results (different preprocessing and split). Python 3.14 remains to be verified locally.
